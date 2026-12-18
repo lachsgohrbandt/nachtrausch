@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NACHTRAUSCH v0.1</title>
+<style>
+  :root{--bg:#05060b;--panel:rgba(16,18,32,.92);--border:rgba(255,255,255,.12);--text:#f7f8ff;--muted:#9da3c7;--accent:#ff2e93;--accent2:#00e5ff;--accent3:#9d4edd;--warn:#ffbe0b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 45%),radial-gradient(circle at 88% 90%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 48%),var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;transition:background .35s ease}
+
+  /* 15-SEKUNDEN INTRO */
+  #splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#04050a;overflow:hidden;transition:opacity .6s ease,transform .6s ease}
+  #splash.done{opacity:0;transform:scale(1.06);pointer-events:none}
+  #fxCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.7}
+  .orb{position:absolute;width:320px;height:320px;border-radius:50%;filter:blur(70px);opacity:.45;pointer-events:none;animation:orbFloat 6s ease-in-out infinite alternate}
+  .orb.o1{background:var(--accent);top:-80px;left:-60px}
+  .orb.o2{background:var(--accent2);bottom:-80px;right:-60px;animation-delay:-2s}
+  @keyframes orbFloat{from{transform:scale(.9) translate(0,0)}to{transform:scale(1.18) translate(25px,-18px)}}
+  .ring{position:absolute;border-radius:50%;border:1.5px solid rgba(0,229,255,.45);box-shadow:0 0 40px rgba(255,46,147,.35),inset 0 0 30px rgba(157,78,221,.3);animation:spin 4s linear infinite;pointer-events:none}
+  .r1{width:220px;height:220px;border-top-color:var(--accent)}
+  .r2{width:290px;height:290px;border-bottom-color:var(--accent3);animation-direction:reverse;animation-duration:6s;opacity:.65}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .stage{position:absolute;z-index:2;text-align:center;padding:0 24px;opacity:0;transform:translateY(18px) scale(.92);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.9,.25,1.15)}
+  .stage.show{opacity:1;transform:translateY(0) scale(1)}
+  .stage.hide{opacity:0;transform:translateY(-18px) scale(1.06)}
+  .logo{font-size:clamp(2.1rem,9vw,3.3rem);font-weight:950;letter-spacing:5px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3),var(--accent));background-size:250% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradFlow 3s linear infinite}
+  @keyframes gradFlow{to{background-position:250% 0}}
+  .nyxx{font-size:clamp(2.2rem,10vw,3.6rem);font-weight:950;letter-spacing:6px;color:#fff;animation:glitchGlow 1.6s ease-in-out infinite alternate}
+  @keyframes glitchGlow{0%{text-shadow:-2px 0 var(--accent),2px 0 var(--accent2),0 0 28px var(--accent3)}100%{text-shadow:2px 0 var(--accent2),-2px 0 var(--accent),0 0 45px var(--accent)}}
+  .made{font-size:.78rem;letter-spacing:4px;color:var(--accent2);font-weight:900;margin-bottom:8px;text-transform:uppercase}
+  .sub{margin-top:8px;font-size:.86rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .hud{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);width:min(76vw,290px);z-index:3;text-align:center}
+  .hud-t{font-size:.76rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:700}
+  .bar{width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s linear}
+  .skip{margin-top:12px;font-size:.7rem;letter-spacing:1.5px;color:rgba(255,255,255,.38);text-transform:uppercase}
+
+  /* APP UI */
+  .screen{display:none;flex:1;flex-direction:column;padding:14px;max-width:560px;width:100%;margin:0 auto}
+  .screen.active{display:flex;animation:screenIn .25s ease}
+  @keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes cardIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .back{border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);border-radius:12px;padding:8px 12px;font-weight:800}
+  .title{font-size:1.35rem;font-weight:950;letter-spacing:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .pill{border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);border-radius:999px;padding:7px 11px;font-size:.76rem;font-weight:800}
+  .pill.warn{border-color:rgba(255,190,11,.5);color:var(--warn)}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+  .lbl{font-size:.76rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:12px 0 7px}
+  .lbl:first-child{margin-top:0}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .step{display:flex;align-items:center;gap:8px}
+  .sbtn{width:36px;height:36px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);font-size:1.25rem;font-weight:800}
+  .sval{min-width:32px;text-align:center;font-weight:900;font-size:1.15rem;color:var(--accent2)}
+  .players{display:flex;flex-direction:column;gap:8px;max-height:21vh;overflow-y:auto;margin-top:8px}
+  .pinp{width:100%;padding:10px 13px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);font-size:.95rem;outline:none;user-select:text}
+  .pinp:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{flex:1 1 calc(50% - 7px);text-align:center;padding:11px 8px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--muted);font-size:.86rem;font-weight:800}
+  .qchip{flex:1 1 calc(20% - 7px);min-width:54px;padding:9px 4px}
+  .chip.active{color:#fff;border-color:var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,transparent),color-mix(in srgb,var(--accent3) 45%,transparent))}
+  .sum{margin-top:12px;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.04);border:1px dashed var(--border);display:flex;justify-content:space-between;font-size:.88rem;font-weight:800}
+  .sum span{color:var(--accent2)}
+  .mainbtn{margin-top:12px;width:100%;padding:15px;border:none;border-radius:16px;color:#fff;font-size:1.04rem;font-weight:900;background:linear-gradient(90deg,var(--accent),var(--accent3))}
+  .secbtn{padding:13px 14px;border-radius:15px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);font-weight:800;font-size:.88rem}
+  .pwrap{width:100%;height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-bottom:12px}
+  .pbar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s ease}
+  .stagecard{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .card{background:linear-gradient(160deg,rgba(28,31,52,.97),rgba(13,15,26,.99));border:2px solid var(--accent);border-radius:26px;padding:24px 20px;min-height:360px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;animation:cardIn .22s ease}
+  .badges{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  .badge{padding:5px 12px;border-radius:999px;font-size:.74rem;font-weight:900;background:rgba(255,255,255,.08)}
+  .qtxt{font-size:1.32rem;line-height:1.44;font-weight:850;margin:16px 0 10px}
+  .hl{color:var(--accent2)}
+  .drink{font-size:.9rem;font-weight:800;color:var(--warn);background:rgba(255,190,11,.1);border:1px solid rgba(255,190,11,.3);border-radius:12px;padding:9px 12px}
+  .tbar{display:none;margin-top:8px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid var(--border);align-items:center;justify-content:space-between}
+  .tbar.show{display:flex}
+  .tnum{font-size:1.2rem;font-weight:950;color:var(--warn);font-variant-numeric:tabular-nums}
+  .tgo{padding:7px 14px;border-radius:10px;border:none;background:var(--warn);color:#090a10;font-weight:900}
+  .acts{display:flex;gap:8px;margin-top:12px}
+  .foot{text-align:center;font-size:.72rem;color:rgba(255,255,255,.3);margin-top:10px;letter-spacing:1px}
+  .mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:18px;z-index:100}
+  .mbg.open{display:flex}
+  .modal{width:100%;max-width:440px;background:#141728;border:1px solid var(--border);border-radius:22px;padding:18px;max-height:75vh;overflow-y:auto}
+  .rbox{background:rgba(255,255,255,.05);border-left:3px solid var(--warn);padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+
+  <div id="splash" onclick="finishSplash()">
+    <canvas id="fxCanvas"></canvas>
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="ring r1"></div>
+    <div class="ring r2"></div>
+
+    <div id="stage1" class="stage show">
+      <div class="logo">NACHTRAUSCH</div>
+      <div class="sub">DAS TRINKSPIEL · KEIN ENTKOMMEN</div>
+    </div>
+
+    <div id="stage2" class="stage">
+      <div class="made">ENTWICKELT VON</div>
+      <div class="nyxx">_NYXX</div>
+      <div class="sub">NYXX STUDIOS · VERSION 0.1</div>
+    </div>
+
+    <div id="stage3" class="stage">
+      <div class="logo" style="font-size:2rem;letter-spacing:4px">GLÄSER FÜLLEN</div>
+      <div class="sub">LEICHT · FREAKY · ESKALATION</div>
+    </div>
+
+    <div class="hud">
+      <div id="hudStatus" class="hud-t">Starte Engine...</div>
+      <div class="bar"><div id="hudFill" class="fill"></div></div>
+      <div class="skip">Tippen zum Überspringen</div>
+    </div>
+  </div>
+
+  <div id="setupScreen" class="screen active">
+    <div class="nav">
+      <button class="back" onclick="closeRules()">&larr;</button>
+      <div class="title">NACHTRAUSCH</div>
+      <div class="pill" id="vibePill">Vibe: Neon</div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <span class="lbl" style="margin:0">Spieler (2-9)</span>
+        <div class="step">
+          <button class="sbtn" onclick="changePlayers(-1)">-</button>
+          <span id="playerCount" class="sval">4</span>
+          <button class="sbtn" onclick="changePlayers(1)">+</button>
+        </div>
+      </div>
+      <div id="playersList" class="players"></div>
+
+      <div class="lbl">Stufe</div>
+      <div class="chips" id="levelChips">
+        <div class="chip active" onclick="setLevel('leicht',this)">Leicht</div>
+        <div class="chip" onclick="setLevel('freaky',this)">Freaky</div>
+      </div>
+
+      <div class="lbl">Rundenanzahl</div>
+      <div class="row" style="margin-bottom:8px">
+        <span style="font-size:.88rem;color:var(--muted)">Wie viele Runden?</span>
+        <div class="step">
+          <button class="sbtn" onclick="changeRounds(-1)">-</button>
+          <span id="roundsCount" class="sval">10</span>
+          <button class="sbtn" onclick="changeRounds(1)">+</button>
+        </div>
+      </div>
+
+      <div class="lbl">Fragen pro Runde (max. 50)</div>
+      <div class="chips" id="qChips">
+        <div class="chip qchip" onclick="setQPerRound(10,this)">10</div>
+        <div class="chip qchip active" onclick="setQPerRound(20,this)">20</div>
+        <div class="chip qchip" onclick="setQPerRound(30,this)">30</div>
+        <div class="chip qchip" onclick="setQPerRound(40,this)">40</div>
+        <div class="chip qchip" onclick="setQPerRound(50,this)">50</div>
+      </div>
+
+      <div class="sum">
+        <div id="formulaText">10 Runden × 20 Fragen</div>
+        <span id="totalCardsText">200 Karten</span>
+      </div>
+
+      <button class="mainbtn" onclick="startMatch()">Session starten</button>
+    </div>
+    <div class="foot">NACHTRAUSCH v0.1 · by _NYXX</div>
+  </div>
+
+  <div id="gameScreen" class="screen">
+    <div class="nav">
+      <button class="back" onclick="backToSetup()">&larr;</button>
+      <div class="pill">Runde <span id="curRound">1</span>/<span id="maxRound">10</span></div>
+      <div class="pill">Frage <span id="curQ">1</span>/<span id="maxQ">20</span></div>
+      <button class="pill warn" onclick="openRules()">Virus (<span id="ruleCnt">0</span>)</button>
+    </div>
+
+    <div class="pwrap"><div id="progBar" class="pbar"></div></div>
+
+    <div class="stagecard">
+      <div id="cardBox" class="card" onclick="nextCard()">
+        <div class="badges">
+          <div id="badgeType" class="badge">TRINKEN</div>
+          <div id="badgeLvl" class="badge">LEICHT</div>
+        </div>
+        <div>
+          <div id="cardText" class="qtxt">Bereit?</div>
+          <div id="drinkNote" class="drink">Trinken: 1 Schluck</div>
+          <div id="timerBar" class="tbar" onclick="event.stopPropagation()">
+            <span id="timerVal" class="tnum">15s</span>
+            <button id="timerBtn" class="tgo" onclick="toggleTimer()">Timer</button>
+          </div>
+        </div>
+        <div class="sub" style="letter-spacing:1px;font-size:.75rem">Joker übrig: <span id="jokerCnt">1</span> · Tippen = Weiter</div>
+      </div>
+    </div>
+
+    <div class="acts">
+      <button class="secbtn" onclick="useJoker()">Joker</button>
+      <button class="secbtn" onclick="jumpRound()">Runde +1</button>
+      <button class="mainbtn" style="margin-top:0" onclick="nextCard()">Weiter</button>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="mbg" onclick="closeRules()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>Aktiver Virus (gilt bis zum nächsten Virus)</h3>
+      <div id="rulesList"></div>
+      <button class="mainbtn" onclick="closeRules()">Schließen</button>
+    </div>
+  </div>
+
+<script>
+  var PALETTES=[
+    {name:"Neon",a:"#ff2e93",b:"#00e5ff",c:"#9d4edd"},
+    {name:"Cyber",a:"#00e5ff",b:"#00f5a0",c:"#3a86ff"},
+    {name:"Sunset",a:"#ff7b00",b:"#ff2e93",c:"#ffbe0b"},
+    {name:"Volt",a:"#9d4edd",b:"#ffbe0b",c:"#ff2e93"},
+    {name:"Mint",a:"#00f5a0",b:"#00e5ff",c:"#10b981"}
+  ];
+
+  var BANK={
+    leicht:[
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie im Bus oder Zug zu laute Musik gehört.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie einen Wecker 5× hintereinander weggedrückt.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie den Namen von {P2} nach 10 Sekunden vergessen.",drink:"Wer es getan hat: 1 Schluck."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie aus Versehen an den falschen Chat geschickt.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie nachts um 3 Uhr Essen bestellt, weil ich Hunger hatte.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie ein Getränk komplett verschüttet.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie so getan, als würde ich einen Film kennen.",drink:"Wer es getan hat: 1 Schluck."},
+      {type:"ICH HAB NOCH NIE",color:"#00e5ff",text:"{P1}, ich hab noch nie mein Handy im Kühlschrank gesucht.",drink:"Wer es getan hat: 2 Schlücke."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, WAHRHEIT: Was ist dein Go-to-Drink für heute Abend?",drink:"Antworten oder 2 Schlücke nehmen."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, WAHRHEIT: Wer aus der Runde überlebt den Abend am längsten?",drink:"Antworten oder 2 Schlücke nehmen."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, WAHRHEIT: Was war dein schlechtestes Kauf-Experiment?",drink:"Antworten oder 2 Schlücke nehmen."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, PFLICHT: Stoße mit {P2} an und mache ihm/ihr ein ehrliches Kompliment.",drink:"Verweigerung: 2 Schlücke."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, PFLICHT: Sprich die nächsten 2 Runden mit Akzent.",drink:"Verweigerung: 2 Schlücke."},
+      {type:"WAHRHEIT / PFLICHT",color:"#00f5a0",text:"{P1}, PFLICHT: Lass {P2} einen Schluck für dich verteilen.",drink:"Verweigerung: 2 Schlücke."},
+      {type:"KATEGORIE",color:"#ffbe0b",text:"Kategorie: Bier- & Drinkmarken! {P1} startet – mindestens 5 in 15 Sek.",drink:"Patzer: 2 Schlücke.",timer:15},
+      {type:"KATEGORIE",color:"#ffbe0b",text:"Kategorie: Ausreden für Zuspätkommen! {P1} startet – mindestens 5 in 15 Sek.",drink:"Patzer: 2 Schlücke.",timer:15},
+      {type:"KATEGORIE",color:"#ffbe0b",text:"Kategorie: Fast-Food-Ketten! {P1} startet – mindestens 6 in 15 Sek.",drink:"Patzer: 2 Schlücke.",timer:15},
+      {type:"KATEGORIE",color:"#ffbe0b",text:"Kategorie: Games mit Multiplayer! {P1} startet – mindestens 5 in 15 Sek.",drink:"Patzer: 2 Schlücke.",timer:15},
+      {type:"VIRUS",color:"#ff4d4d",text:"Virus (gilt bis zum nächsten Virus): Vor jedem Schluck kurz auf den Tisch klopfen.",drink:"Vergessen: 2 Schlücke Extra.",rule:"Vor jedem Schluck auf den Tisch klopfen (bis zum nächsten Virus)"},
+      {type:"VIRUS",color:"#ff4d4d",text:"Virus (gilt bis zum nächsten Virus): {P1} trinkt nur mit der schwächeren Hand.",drink:"Falsche Hand: 2 Schlücke Extra.",rule:"{P1} trinkt nur mit der schwächeren Hand (bis zum nächsten Virus)"},
+      {type:"WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher auf einer Party den Schlüssel verlegen?",drink:"Meiste Stimmen: 2 Schlücke."},
+      {type:"WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher nach dem ersten Drink schon einschlafen?",drink:"Meiste Stimmen: 2 Schlücke."},
+      {type:"WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher spontan ein Zugticket ans andere Ende kaufen?",drink:"Meiste Stimmen: 2 Schlücke."},
+      {type:"WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher die Rechnung komplett falsch vorrechnen?",drink:"Meiste Stimmen: 2 Schlücke."},
+      {type:"TRINK-DUELL",color:"#00e5ff",text:"{P1} gegen {P2}: Schere-Stein-Papier – Verlierer trinkt.",drink:"Verlierer: 2 Schlücke."},
+      {type:"REIHUM",color:"#ffbe0b",text:"Reihum: Jeder nennt einen Drink – wer stockt oder wiederholt, trinkt.",drink:"Aussetzer: 2 Schlücke."},
+      {type:"SCHNELLRUNDE",color:"#00f5a0",text:"{P1}, nenne in 10 Sek. 3 Dinge, die du an {P2} feierst.",drink:"Zu langsam: 2 Schlücke.",timer:10},
+      {type:"ALLE TRINKEN",color:"#ff7b00",text:"Alle mit unter 30 % Akku oder Ladekabel im Rucksack: anstoßen!",drink:"Betroffene: 2 Schlücke."}
+    ],
+    freaky:[
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Wer in dieser Runde hat den stärksten Flirt-Faktor?",drink:"Nicht ehrlich oder kneifen: +3 Schlücke extra!"},
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Was war dein wildester DM- oder Chat-Moment?",drink:"Ausweichen: +3 Schlücke extra!"},
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Hattest du schon mal was mit jemandem aus dem Freundeskreis?",drink:"Lüge auffliegen lassen: +4 Schlücke extra!"},
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Welcher Typ/Style macht dich sofort schwach?",drink:"Kneifen: +3 Schlücke extra!"},
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Wann hast du zuletzt jemanden komplett verführt oder abblitzen lassen?",drink:"Ausweichen: +3 Schlücke extra!"},
+      {type:"FREAKY WAHRHEIT",color:"#ff2e93",text:"{P1}, WAHRHEIT: Was ist dein größter Turn-Off im Bett?",drink:"Kneifen: +3 Schlücke extra!"},
+      {type:"FREAKY PFLICHT",color:"#ff2e93",text:"{P1}, PFLICHT: Flüstere {P2} einen anzüglichen Satz ins Ohr – alle raten den Vibe.",drink:"Kneifen: +3 Schlücke extra!"},
+      {type:"FREAKY PFLICHT",color:"#ff2e93",text:"{P1}, PFLICHT: Halte 15 Sekunden Augenkontakt mit {P2} ohne zu grinsen.",drink:"Wer zuerst wegschaut: 3 Schlücke.",timer:15},
+      {type:"FREAKY PFLICHT",color:"#ff2e93",text:"{P1}, PFLICHT: Beschreibe {P2} in 3 Wörtern – möglichst zweideutig.",drink:"Kneifen: +3 Schlücke extra!"},
+      {type:"FREAKY PFLICHT",color:"#ff2e93",text:"{P1}, PFLICHT: Zeige den letzten Flirt-Chat oder trinke 4 Schlücke.",drink:"Verweigern: +4 Schlücke extra!"},
+      {type:"FREAKY PFLICHT",color:"#ff2e93",text:"{P1}, PFLICHT: Lass {P2} eine Frage stellen – du musst ehrlich antworten.",drink:"Ausweichen: +3 Schlücke extra!"},
+      {type:"FREAKY NOCH NIE",color:"#ff2e93",text:"{P1}, ich hab noch nie einen Crush komplett durchgescrollt oder gestalkt.",drink:"Wer es getan hat: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"FREAKY NOCH NIE",color:"#ff2e93",text:"{P1}, ich hab noch nie jemanden aus dieser Runde gedatet oder geküsst.",drink:"Wer es getan hat: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"FREAKY NOCH NIE",color:"#ff2e93",text:"{P1}, ich hab noch nie ein Treffen mit {P2} wegen Müdigkeit abgebrochen.",drink:"Wer es getan hat: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"FREAKY NOCH NIE",color:"#ff2e93",text:"{P1}, ich hab noch nie eine Situation im Auto oder auf einer Party bereut.",drink:"Wer es getan hat: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"FREAKY NOCH NIE",color:"#ff2e93",text:"{P1}, ich hab noch nie jemanden eifersüchtig gemacht, nur um zu testen.",drink:"Wer es getan hat: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"FREAKY VIRUS",color:"#ff4d4d",text:"Virus (gilt bis zum nächsten Virus): {P1} darf den ganzen Abend bis zum nächsten Virus nur noch mit Spitznamen angesprochen werden.",drink:"Echter Name = +3 Schlücke extra!",rule:"{P1} nur mit Spitznamen ansprechen (bis zum nächsten Virus)"},
+      {type:"FREAKY VIRUS",color:"#ff4d4d",text:"Virus (gilt bis zum nächsten Virus): Vor jedem Schluck muss {P1} angeschaut werden.",drink:"Vergessen = +3 Schlücke extra!",rule:"Vor jedem Schluck {P1} anschauen (bis zum nächsten Virus)"},
+      {type:"FREAKY WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher nach zwei Drinks alles ausplaudern?",drink:"Meiste Stimmen: 3 Schlücke · Leugnen: +2 extra!"},
+      {type:"FREAKY WER WÜRDE EHER",color:"#9d4edd",text:"Wer würde eher ein geheimes Doppelleben führen?",drink:"Meiste Stimmen: 3 Schlücke · Leugnen: +2 extra!"},
+      {type:"FREAKY DUELL",color:"#ff2e93",text:"{P1} gegen {P2}: Wer zuerst wegschaut beim Grinsen, trinkt.",drink:"Verlierer: 3 Schlücke + 1 Extra bei Ausrede.",timer:12},
+      {type:"BEICHTE",color:"#ff2e93",text:"{P1}, gestehe eine Sache, die {P2} heute noch nicht wusste.",drink:"Kneifen: +4 Schlücke extra!"},
+      {type:"VOTE",color:"#9d4edd",text:"Auf 3 zeigen: Wer hat hier den wildesten Suchverlauf?",drink:"Meiste Stimmen: 3 Schlücke · Nicht ehrlich: +3 extra!"},
+      {type:"DOPPEL-STRAFE",color:"#ff4d4d",text:"{P1}, du darfst {P2} 2 Schlücke geben – oder selbst 3 nehmen.",drink:"Kein Kneifen: +2 extra bei Ausrede!"}
+    ]
+  };
+
+  var playerCount=4,roundsTotal=10,qPerRound=20,level="leicht";
+  var players=[],deck=[],pos=0,activeRules=[],jokers=1;
+  var timerSec=15,timerId=null,splashDone=false;
+  var lastPairKey="",lastCardKey="",recentPairs=[];
+  var introTimer=null,introProgressTimer=null;
+
+  function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms||18)}catch(e){}}
+
+  (function initParticles(){
+    var cv=document.getElementById("fxCanvas"),ctx=cv.getContext("2d"),pts=[];
+    function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+    resize();
+    window.addEventListener("resize",resize);
+    for(var i=0;i<65;i++){
+      pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.2+.6,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,c:(i%3===0)?"#ff2e93":(i%3===1?"#00e5ff":"#9d4edd")});
+    }
+    function tick(){
+      if(splashDone)return;
+      ctx.clearRect(0,0,cv.width,cv.height);
+      for(var i=0;i<pts.length;i++){
+        var p=pts[i];p.x+=p.vx;p.y+=p.vy;
+        if(p.x<0||p.x>cv.width)p.vx*=-1;
+        if(p.y<0||p.y>cv.height)p.vy*=-1;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.c;ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  })();
+
+  (function runIntro(){
+    var start=Date.now(),total=15000;
+    var s1=document.getElementById("stage1"),s2=document.getElementById("stage2"),s3=document.getElementById("stage3");
+    var fill=document.getElementById("hudFill"),status=document.getElementById("hudStatus");
+    introProgressTimer=setInterval(function(){
+      if(splashDone){clearInterval(introProgressTimer);return}
+      var elapsed=Date.now()-start;
+      fill.style.width=Math.min(100,(elapsed/total)*100)+"%";
+      if(elapsed>=5000&&elapsed<10000){
+        s1.classList.remove("show");s1.classList.add("hide");
+        s2.classList.add("show");
+        status.textContent="Credits: _NYXX";
+      }else if(elapsed>=10000&&elapsed<15000){
+        s2.classList.remove("show");s2.classList.add("hide");
+        s3.classList.add("show");
+        status.textContent=(elapsed<12500)?"Mische Karten & Viren...":"Bereit für Eskalation.";
+      }
+    },100);
+    introTimer=setTimeout(finishSplash,total);
+  })();
+
+  function finishSplash(){
+    if(splashDone)return;
+    splashDone=true;
+    if(introTimer)clearTimeout(introTimer);
+    if(introProgressTimer)clearInterval(introProgressTimer);
+    buzz(25);
+    var sp=document.getElementById("splash");
+    sp.classList.add("done");
+    setTimeout(function(){sp.style.display="none"},600);
+  }
+
+  function applyDynamicVibe(){
+    var inputs=document.querySelectorAll("#playersList input"),joined="",sum=0;
+    for(var i=0;i<inputs.length;i++)joined+=inputs[i].value.trim().toLowerCase();
+    for(var j=0;j<joined.length;j++)sum+=joined.charCodeAt(j)*(j+1);
+    var pal=PALETTES[joined.length?(sum%PALETTES.length):0];
+    document.documentElement.style.setProperty("--accent",pal.a);
+    document.documentElement.style.setProperty("--accent2",pal.b);
+    document.documentElement.style.setProperty("--accent3",pal.c);
+    document.getElementById("vibePill").textContent="Vibe: "+pal.name;
+    saveLocal();
+  }
+
+  function saveLocal(){
+    try{
+      var names=Array.prototype.slice.call(document.querySelectorAll("#playersList input")).map(function(i){return i.value});
+      localStorage.setItem("nachtrausch_v01",JSON.stringify({playerCount:playerCount,roundsTotal:roundsTotal,qPerRound:qPerRound,level:level,names:names}));
+    }catch(e){}
+  }
+
+  function loadLocal(){
+    try{var raw=localStorage.getItem("nachtrausch_v01");return raw?JSON.parse(raw):null}catch(e){return null}
+  }
+
+  function renderPlayers(savedNames){
+    var list=document.getElementById("playersList");
+    var prev=savedNames||Array.prototype.slice.call(list.querySelectorAll("input")).map(function(i){return i.value});
+    list.innerHTML="";
+    for(var i=0;i<playerCount;i++){
+      var inp=document.createElement("input");
+      inp.className="pinp";inp.placeholder="Spieler "+(i+1)+" Name...";
+      inp.value=prev[i]||"";inp.oninput=applyDynamicVibe;
+      list.appendChild(inp);
+    }
+    document.getElementById("playerCount").textContent=playerCount;
+    applyDynamicVibe();
+  }
+
+  function updateSummary(){
+    var total=roundsTotal*qPerRound;
+    document.getElementById("roundsCount").textContent=roundsTotal;
+    document.getElementById("formulaText").textContent=roundsTotal+" Runden × "+qPerRound+" Fragen";
+    document.getElementById("totalCardsText").textContent=total+" Karten";
+    saveLocal();
+  }
+
+  function changePlayers(d){playerCount=Math.max(2,Math.min(9,playerCount+d));buzz(14);renderPlayers()}
+  function changeRounds(d){roundsTotal=Math.max(1,Math.min(10,roundsTotal+d));buzz(14);updateSummary()}
+  function setQPerRound(n,el){qPerRound=n;buzz(14);var chips=document.querySelectorAll("#qChips .chip");for(var i=0;i<chips.length;i++)chips[i].classList.remove("active");el.classList.add("active");updateSummary()}
+  function setLevel(l,el){level=l;buzz(14);var chips=document.querySelectorAll("#levelChips .chip");for(var i=0;i<chips.length;i++)chips[i].classList.remove("active");el.classList.add("active");saveLocal()}
+
+  function shuffle(arr){
+    var a=arr.slice();
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}
+    return a;
+  }
+
+  function pickNonRepeatingPair(){
+    if(players.length===1)return[players[0],players[0]];
+    var candidates=[];
+    for(var i=0;i<players.length;i++){
+      for(var j=0;j<players.length;j++){
+        if(i===j)continue;
+        var key=i+">"+j,rev=j+">"+i;
+        if(recentPairs.indexOf(key)===-1&&rev!==lastPairKey)candidates.push([players[i],players[j],key]);
+      }
+    }
+    var pick=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:[players[0],players[1%players.length],"0>1"];
+    lastPairKey=pick[2];recentPairs.push(pick[2]);
+    if(recentPairs.length>Math.max(2,players.length))recentPairs.shift();
+    return[pick[0],pick[1]];
+  }
+
+  function buildDeck(){
+    var total=roundsTotal*qPerRound,base=BANK[level]||BANK.leicht,out=[],bag=[];
+    for(var i=0;i<total;i++){
+      if(!bag.length)bag=shuffle(base);
+      var item=bag.pop();
+      if(item.text===lastCardKey&&bag.length){var alt=bag.pop();bag.push(item);item=alt}
+      lastCardKey=item.text;
+      out.push({type:item.type,color:item.color,lvl:level.toUpperCase(),text:item.text,drink:item.drink,timer:item.timer||0,rule:item.rule||""});
+    }
+    deck=out;pos=0;lastPairKey="";recentPairs=[];
+  }
+
+  function startMatch(){
+    var inputs=Array.prototype.slice.call(document.querySelectorAll("#playersList input"));
+    players=inputs.map(function(inp,i){return inp.value.trim()||("Spieler "+(i+1))});
+    activeRules=[];jokers=Math.max(1,Math.ceil(roundsTotal/3));
+    updateRulesBadge();buildDeck();
+    document.getElementById("setupScreen").classList.remove("active");
+    document.getElementById("gameScreen").classList.add("active");
+    buzz(35);renderCard();
+  }
+
+  function formatNames(txt,p1Name,p2Name){
+    return txt.split("{P1}").join('<span class="hl">'+p1Name+'</span>').split("{P2}").join('<span class="hl">'+p2Name+'</span>');
+  }
+
+  function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+  function toggleTimer(){
+    var btn=document.getElementById("timerBtn"),val=document.getElementById("timerVal");
+    if(timerId){stopTimer();btn.textContent="Weiter";return}
+    btn.textContent="Pause";
+    timerId=setInterval(function(){
+      timerSec--;val.textContent=timerSec+"s";
+      if(timerSec<=0){stopTimer();val.textContent="ZEIT UM!";btn.textContent="Nochmal";buzz(220)}
+    },1000);
+  }
+
+  function renderCard(){
+    stopTimer();
+    var c=deck[pos],pair=pickNonRepeatingPair();
+    var box=document.getElementById("cardBox");
+    box.style.borderColor=c.color;box.style.animation="none";void box.offsetWidth;box.style.animation="cardIn .22s ease";
+    var bt=document.getElementById("badgeType");
+    bt.textContent=c.type;bt.style.color=c.color;
+    document.getElementById("badgeLvl").textContent=c.lvl;
+    document.getElementById("cardText").innerHTML=formatNames(c.text,pair[0],pair[1]);
+    document.getElementById("drinkNote").textContent="Trinken: "+c.drink;
+    if(c.rule){activeRules=[c.rule.split("{P1}").join(pair[0]).split("{P2}").join(pair[1])];updateRulesBadge()}
+    var tb=document.getElementById("timerBar");
+    if(c.timer){timerSec=c.timer;document.getElementById("timerVal").textContent=timerSec+"s";document.getElementById("timerBtn").textContent="Timer";tb.classList.add("show")}else{tb.classList.remove("show")}
+    document.getElementById("curRound").textContent=Math.floor(pos/qPerRound)+1;
+    document.getElementById("maxRound").textContent=roundsTotal;
+    document.getElementById("curQ").textContent=(pos%qPerRound)+1;
+    document.getElementById("maxQ").textContent=qPerRound;
+    document.getElementById("jokerCnt").textContent=jokers;
+    document.getElementById("progBar").style.width=(((pos+1)/deck.length)*100)+"%";
+  }
+
+  function nextCard(){if(pos+1>=deck.length){backToSetup();return}pos++;buzz(16);renderCard()}
+  function useJoker(){if(jokers<=0){buzz(120);return}jokers--;deck[pos]=deck[(pos+1)%deck.length];buzz(30);renderCard()}
+  function jumpRound(){var nextPos=(Math.floor(pos/qPerRound)+1)*qPerRound;if(nextPos>=deck.length){backToSetup();return}pos=nextPos;buzz(28);renderCard()}
+  function updateRulesBadge(){document.getElementById("ruleCnt").textContent=activeRules.length}
+  function openRules(){
+    var list=document.getElementById("rulesList");
+    list.innerHTML=activeRules.length?activeRules.map(function(r){return'<div class="rbox">! '+r+'</div>'}).join(""): '<div style="color:var(--muted)">Kein Virus aktiv.</div>';
+    document.getElementById("rulesModal").classList.add("open");
+  }
+  function closeRules(){document.getElementById("rulesModal").classList.remove("open")}
+  function backToSetup(){stopTimer();document.getElementById("gameScreen").classList.remove("active");document.getElementById("setupScreen").classList.add("active");buzz(20)}
+
+  var cfg=loadLocal();
+  if(cfg){playerCount=cfg.playerCount||4;roundsTotal=cfg.roundsTotal||10;qPerRound=cfg.qPerRound||20;level=(cfg.level==="freaky")?"freaky":"leicht"}
+  renderPlayers(cfg&&cfg.names?cfg.names:null);
+  updateSummary();
+</script>
+</body>
+</html>
