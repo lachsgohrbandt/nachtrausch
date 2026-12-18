@@ -9,10 +9,10 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 45%),radial-gradient(circle at 88% 90%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 48%),var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;transition:background .35s ease}
 
-  /* 15-SEKUNDEN INTRO */
-  #splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#04050a;overflow:hidden;transition:opacity .6s ease,transform .6s ease}
-  #splash.done{opacity:0;transform:scale(1.06);pointer-events:none}
-  #fxCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.7}
+  /* 15-SEKUNDEN INTRO (OHNE SKIP) */
+  #splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#04050a;overflow:hidden;transition:opacity .55s ease,transform .55s ease}
+  #splash.hide{opacity:0;transform:scale(1.06);pointer-events:none}
+  #fxCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.72;pointer-events:none}
   .orb{position:absolute;width:320px;height:320px;border-radius:50%;filter:blur(70px);opacity:.45;pointer-events:none;animation:orbFloat 6s ease-in-out infinite alternate}
   .orb.o1{background:var(--accent);top:-80px;left:-60px}
   .orb.o2{background:var(--accent2);bottom:-80px;right:-60px;animation-delay:-2s}
@@ -23,7 +23,7 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .stage{position:absolute;z-index:2;text-align:center;padding:0 24px;opacity:0;transform:translateY(18px) scale(.92);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.9,.25,1.15)}
   .stage.show{opacity:1;transform:translateY(0) scale(1)}
-  .stage.hide{opacity:0;transform:translateY(-18px) scale(1.06)}
+  .stage.out{opacity:0;transform:translateY(-18px) scale(1.06)}
   .logo{font-size:clamp(2.1rem,9vw,3.3rem);font-weight:950;letter-spacing:5px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3),var(--accent));background-size:250% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradFlow 3s linear infinite}
   @keyframes gradFlow{to{background-position:250% 0}}
   .nyxx{font-size:clamp(2.2rem,10vw,3.6rem);font-weight:950;letter-spacing:6px;color:#fff;animation:glitchGlow 1.6s ease-in-out infinite alternate}
@@ -34,12 +34,36 @@
   .hud-t{font-size:.76rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:700}
   .bar{width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
   .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s linear}
-  .skip{margin-top:12px;font-size:.7rem;letter-spacing:1.5px;color:rgba(255,255,255,.38);text-transform:uppercase}
+
+  /* START-KREIS NACH DEM INTRO */
+  #startGate{display:none;position:fixed;inset:0;z-index:250;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--accent3) 28%,#060710),#04050a 72%);padding:24px;text-align:center}
+  #startGate.active{display:flex;animation:screenIn .45s ease}
+  .gate-title{font-size:clamp(1.7rem,7vw,2.5rem);font-weight:950;letter-spacing:5px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+  .gate-sub{font-size:.82rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:34px}
+  .start-circle-wrap{position:relative;width:190px;height:190px;display:flex;align-items:center;justify-content:center}
+  .pulse-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent2);opacity:.55;animation:pulseWave 2.2s ease-out infinite;pointer-events:none}
+  .pulse-ring.p2{border-color:var(--accent);animation-delay:-1.1s}
+  @keyframes pulseWave{0%{transform:scale(.82);opacity:.75}100%{transform:scale(1.36);opacity:0}}
+  .start-circle-btn{position:relative;z-index:2;width:162px;height:162px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:radial-gradient(circle at 30% 25%,var(--accent),var(--accent3) 65%,#140b24);color:#fff;font-size:1.55rem;font-weight:950;letter-spacing:4px;text-transform:uppercase;box-shadow:0 0 42px color-mix(in srgb,var(--accent) 65%,transparent),0 0 80px color-mix(in srgb,var(--accent2) 35%,transparent);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+  .start-circle-btn:active{transform:scale(.93)}
+
+  /* VOLLBILD-ANIMATION BEIM KLICK AUF START */
+  #burstOverlay{position:fixed;inset:0;z-index:400;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #burstOverlay.play{opacity:1}
+  .burst-wave{position:absolute;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--accent2) 0%,var(--accent) 45%,var(--accent3) 78%,transparent 100%);transform:scale(0);opacity:0}
+  #burstOverlay.play .burst-wave{animation:fullBurst 1.15s cubic-bezier(.16,.88,.25,1) forwards}
+  @keyframes fullBurst{0%{transform:scale(0);opacity:.95}55%{transform:scale(14);opacity:.92}100%{transform:scale(22);opacity:0}}
+  .burst-flash{position:absolute;inset:0;background:linear-gradient(125deg,var(--accent),var(--accent3),var(--accent2));opacity:0}
+  #burstOverlay.play .burst-flash{animation:flashSweep 1.15s ease forwards}
+  @keyframes flashSweep{0%{opacity:0}25%{opacity:.55}70%{opacity:.35}100%{opacity:0}}
+  .burst-label{position:relative;z-index:2;font-size:clamp(2rem,9vw,3.4rem);font-weight:950;letter-spacing:8px;color:#fff;text-shadow:0 0 30px #fff,0 0 70px var(--accent2);opacity:0;transform:scale(.5)}
+  #burstOverlay.play .burst-label{animation:burstText 1.15s ease forwards}
+  @keyframes burstText{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.12)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
 
   /* APP UI */
   .screen{display:none;flex:1;flex-direction:column;padding:14px;max-width:560px;width:100%;margin:0 auto}
-  .screen.active{display:flex;animation:screenIn .25s ease}
-  @keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .screen.active{display:flex;animation:screenIn .35s ease}
+  @keyframes screenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
   @keyframes cardIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
   .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
   .back{border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);border-radius:12px;padding:8px 12px;font-weight:800}
@@ -87,7 +111,8 @@
 </head>
 <body>
 
-  <div id="splash" onclick="finishSplash()">
+  <!-- 15-SEKUNDEN INTRO (NICHT ÜBERSPRINGBAR) -->
+  <div id="splash" aria-hidden="false">
     <canvas id="fxCanvas"></canvas>
     <div class="orb o1"></div>
     <div class="orb o2"></div>
@@ -111,13 +136,31 @@
     </div>
 
     <div class="hud">
-      <div id="hudStatus" class="hud-t">Starte Engine...</div>
+      <div id="hudStatus" class="hud-t">Intro läuft (15s)...</div>
       <div class="bar"><div id="hudFill" class="fill"></div></div>
-      <div class="skip">Tippen zum Überspringen</div>
     </div>
   </div>
 
-  <div id="setupScreen" class="screen active">
+  <!-- START-KREIS NACH DEM INTRO -->
+  <div id="startGate">
+    <div class="gate-title">NACHTRAUSCH</div>
+    <div class="gate-sub">BEREIT FÜR DIE RUNDE?</div>
+    <div class="start-circle-wrap">
+      <div class="pulse-ring"></div>
+      <div class="pulse-ring p2"></div>
+      <button class="start-circle-btn" onclick="triggerFullScreenStart()">START</button>
+    </div>
+  </div>
+
+  <!-- VOLLBILD-ANIMATION -->
+  <div id="burstOverlay">
+    <div class="burst-flash"></div>
+    <div class="burst-wave"></div>
+    <div class="burst-label">LOS GEHT'S</div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="setupScreen" class="screen">
     <div class="nav">
       <button class="back" onclick="closeRules()">&larr;</button>
       <div class="title">NACHTRAUSCH</div>
@@ -170,6 +213,7 @@
     <div class="foot">NACHTRAUSCH v0.1 · by _NYXX</div>
   </div>
 
+  <!-- GAME -->
   <div id="gameScreen" class="screen">
     <div class="nav">
       <button class="back" onclick="backToSetup()">&larr;</button>
@@ -283,9 +327,8 @@
 
   var playerCount=4,roundsTotal=10,qPerRound=20,level="leicht";
   var players=[],deck=[],pos=0,activeRules=[],jokers=1;
-  var timerSec=15,timerId=null,splashDone=false;
+  var timerSec=15,timerId=null,introFinished=false,burstRunning=false;
   var lastPairKey="",lastCardKey="",recentPairs=[];
-  var introTimer=null,introProgressTimer=null;
 
   function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms||18)}catch(e){}}
 
@@ -298,7 +341,6 @@
       pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.2+.6,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,c:(i%3===0)?"#ff2e93":(i%3===1?"#00e5ff":"#9d4edd")});
     }
     function tick(){
-      if(splashDone)return;
       ctx.clearRect(0,0,cv.width,cv.height);
       for(var i=0;i<pts.length;i++){
         var p=pts[i];p.x+=p.vx;p.y+=p.vy;
@@ -311,36 +353,58 @@
     tick();
   })();
 
+  /* 15-SEKUNDEN INTRO: KEIN SKIP BEI TAP */
   (function runIntro(){
     var start=Date.now(),total=15000;
     var s1=document.getElementById("stage1"),s2=document.getElementById("stage2"),s3=document.getElementById("stage3");
     var fill=document.getElementById("hudFill"),status=document.getElementById("hudStatus");
-    introProgressTimer=setInterval(function(){
-      if(splashDone){clearInterval(introProgressTimer);return}
+    var iv=setInterval(function(){
       var elapsed=Date.now()-start;
       fill.style.width=Math.min(100,(elapsed/total)*100)+"%";
+      var left=Math.max(0,Math.ceil((total-elapsed)/1000));
       if(elapsed>=5000&&elapsed<10000){
-        s1.classList.remove("show");s1.classList.add("hide");
+        s1.classList.remove("show");s1.classList.add("out");
         s2.classList.add("show");
-        status.textContent="Credits: _NYXX";
-      }else if(elapsed>=10000&&elapsed<15000){
-        s2.classList.remove("show");s2.classList.add("hide");
+        status.textContent="Credits: _NYXX · "+left+"s";
+      }else if(elapsed>=10000&&elapsed<total){
+        s2.classList.remove("show");s2.classList.add("out");
         s3.classList.add("show");
-        status.textContent=(elapsed<12500)?"Mische Karten & Viren...":"Bereit für Eskalation.";
+        status.textContent="Bereit für Eskalation · "+left+"s";
+      }else{
+        status.textContent="Intro läuft · "+left+"s";
+      }
+      if(elapsed>=total){
+        clearInterval(iv);
+        introFinished=true;
+        var sp=document.getElementById("splash");
+        sp.classList.add("hide");
+        setTimeout(function(){
+          sp.style.display="none";
+          document.getElementById("startGate").classList.add("active");
+        },550);
       }
     },100);
-    introTimer=setTimeout(finishSplash,total);
   })();
 
-  function finishSplash(){
-    if(splashDone)return;
-    splashDone=true;
-    if(introTimer)clearTimeout(introTimer);
-    if(introProgressTimer)clearInterval(introProgressTimer);
-    buzz(25);
-    var sp=document.getElementById("splash");
-    sp.classList.add("done");
-    setTimeout(function(){sp.style.display="none"},600);
+  /* GROßER START-KREIS -> VOLLBILD-ANIMATION -> SETUP */
+  function triggerFullScreenStart(){
+    if(!introFinished||burstRunning)return;
+    burstRunning=true;
+    buzz(45);
+    var burst=document.getElementById("burstOverlay");
+    burst.classList.remove("play");
+    void burst.offsetWidth;
+    burst.classList.add("play");
+
+    setTimeout(function(){
+      document.getElementById("startGate").classList.remove("active");
+      document.getElementById("setupScreen").classList.add("active");
+    },560);
+
+    setTimeout(function(){
+      burst.classList.remove("play");
+      burstRunning=false;
+    },1200);
   }
 
   function applyDynamicVibe(){
